@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Segmentation Clustering</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #ffffff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 2.5rem;
+            width: 100%;
+            max-width: 550px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            transition: transform 0.3s ease;
+        }
+
+        .container:hover {
+            transform: translateY(-5px);
+        }
+
+        h2 {
+            text-align: center;
+            margin-bottom: 0.5rem;
+            font-size: 1.8rem;
+            background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        p.subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            color: #a0aec0;
+            margin-bottom: 0.5rem;
+        }
+
+        p.note {
+            text-align: center;
+            font-size: 0.8rem;
+            color: #f6ad55;
+            margin-bottom: 2rem;
+            font-weight: 600;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.2rem;
+            flex: 1;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #cbd5e0;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 12px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s ease, background 0.3s ease;
+        }
+        
+        select option {
+            background: #203a43;
+            color: #fff;
+        }
+
+        input:focus, select:focus {
+            border-color: #00d2ff;
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #00d2ff 0%, #3a7bd5 100%);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.1rem;
+            font-weight: 700;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: opacity 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 4px 15px rgba(0, 210, 255, 0.3);
+        }
+
+        button:hover {
+            opacity: 0.9;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .result-card {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cluster Themes */
+        .cluster-premium { background: rgba(46, 204, 113, 0.2); border: 1px solid rgba(46, 204, 113, 0.4); }
+        .cluster-standard { background: rgba(52, 152, 219, 0.2); border: 1px solid rgba(52, 152, 219, 0.4); }
+        .cluster-careful { background: rgba(155, 89, 182, 0.2); border: 1px solid rgba(155, 89, 182, 0.4); }
+        .cluster-careless { background: rgba(241, 196, 15, 0.2); border: 1px solid rgba(241, 196, 15, 0.4); }
+        .cluster-budget { background: rgba(149, 165, 166, 0.2); border: 1px solid rgba(149, 165, 166, 0.4); }
+
+        .status {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+            color: #fff;
+        }
+
+        .insight {
+            font-size: 0.9rem;
+            color: #e2e8f0;
+            line-height: 1.5;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 10px;
+            text-align: left;
+        }
+        
+        .insight strong {
+            color: #00d2ff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>AI Customer Segmentation</h2>
+        <p class="subtitle">Assign customer to a marketing cluster using K-Means logic</p>
+        <p class="note">Algorithm: Centroid Distance Calculation (Euclidean)</p>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label>Customer ID</label>
+                <input type="text" id="customer_id" placeholder="e.g. CUST-501">
+            </div>
+            <div class="form-group">
+                <label>Age</label>
+                <input type="number" id="age" placeholder="e.g. 34" min="18" max="100">
+            </div>
+        </div>
+        
+        <div class="form-row">
+            <div class="form-group">
+                <label>Gender</label>
+                <select id="gender">
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>Purchase Frequency</label>
+                <input type="number" id="frequency" placeholder="e.g. 15" min="0">
+            </div>
+        </div>
+        
+        <div class="form-group">
+            <label>Annual Income (₹)</label>
+            <input type="number" id="income" placeholder="e.g. 60000" min="0">
+        </div>
+        
+        <div class="form-group">
+            <label>Spending Score (1-100)</label>
+            <input type="number" id="spending" placeholder="e.g. 75" min="1" max="100">
+        </div>
+
+        <button onclick="segmentCustomer()">Run Clustering Algorithm</button>
+
+        <div id="resultCard" class="result-card">
+            <div id="statusText" class="status"></div>
+            <div id="insightText" class="insight"></div>
+        </div>
+    </div>
+
+    <script>
+        function segmentCustomer() {
+            // 1. Data Collection
+            const customerId = document.getElementById('customer_id').value.trim() || 'Unknown Customer';
+            const incomeRaw = parseFloat(document.getElementById('income').value) || 0;
+            const spendingRaw = parseFloat(document.getElementById('spending').value) || 0;
+
+            if (incomeRaw === 0 || spendingRaw === 0) {
+                alert("Please enter valid Annual Income and Spending Score.");
+                return;
+            }
+
+            // 2. Data Preprocessing (Normalization)
+            // Scaling Income down to match the 1-100 scale of Spending Score for accurate Euclidean distance
+            const incomeScaled = incomeRaw / 1000; 
+            const spendingScaled = spendingRaw;
+
+            // 3. Define pre-trained K-Means Centroids
+            // These emulate a model trained on a standard retail dataset (K=5 clusters)
+            const centroids = [
+                {
+                    name: "Premium Customer 💎",
+                    css: "cluster-premium",
+                    cx: 85, cy: 85, // High Income, High Spending
+                    desc: "High income and high spending score.",
+                    strategy: "Target with premium products, VIP loyalty programs, and high-end brand marketing."
+                },
+                {
+                    name: "Careful Customer 🛡️",
+                    css: "cluster-careful",
+                    cx: 85, cy: 20, // High Income, Low Spending
+                    desc: "High income but low spending score.",
+                    strategy: "Engage with promotional discounts and high-value investment products to build trust."
+                },
+                {
+                    name: "Careless Spender 🛍️",
+                    css: "cluster-careless",
+                    cx: 25, cy: 80, // Low Income, High Spending
+                    desc: "Low income but high spending score.",
+                    strategy: "Promote impulse buys, installment plans (EMI), and highly trendy retail items."
+                },
+                {
+                    name: "Budget / Sensible Customer 📉",
+                    css: "cluster-budget",
+                    cx: 25, cy: 20, // Low Income, Low Spending
+                    desc: "Low income and low spending score.",
+                    strategy: "Target with budget-friendly offers, clearance sales, and daily essentials."
+                },
+                {
+                    name: "Standard Customer 🎯",
+                    css: "cluster-standard",
+                    cx: 55, cy: 50, // Moderate Income, Moderate Spending
+                    desc: "Moderate income and moderate spending.",
+                    strategy: "Use volume-based discounts (Buy 1 Get 1) and standard reward programs to increase frequency."
+                }
+            ];
+
+            // 4. Calculate Euclidean Distance to find the nearest cluster
+            let minDistance = Infinity;
+            let bestCluster = null;
+
+            centroids.forEach(cluster => {
+                // Formula: √((x2 - x1)² + (y2 - y1)²)
+                const distance = Math.sqrt(
+                    Math.pow(incomeScaled - cluster.cx, 2) + 
+                    Math.pow(spendingScaled - cluster.cy, 2)
+                );
+
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    bestCluster = cluster;
+                }
+            });
+
+            // 5. Update UI
+            const resultCard = document.getElementById('resultCard');
+            const statusText = document.getElementById('statusText');
+            const insightText = document.getElementById('insightText');
+
+            resultCard.className = `result-card ${bestCluster.css}`;
+            resultCard.style.display = 'block';
+            
+            statusText.innerText = `${customerId}: ${bestCluster.name}`;
+            insightText.innerHTML = `
+                <strong>Analysis:</strong> ${bestCluster.desc}<br><br>
+                <strong>Marketing Strategy:</strong> ${bestCluster.strategy}
+            `;
+        }
+    </script>
+</body>
+</html>
